@@ -9,6 +9,7 @@
 | [AGENTS.md](agents/agents_md.md) | Как задать правила проекта и где их ищет Codex. Пример для веб-приложения |
 | [Skills](agents/skills.md) | Как оформить повторяющуюся задачу и когда агент загружает инструкции |
 | [Model Context Protocol](agents/mcp.md) | Как приложение находит инструменты, передаёт результаты модели и подключает MCP-серверы в Codex |
+| [Tool Search и Progressive Disclosure](agents/tool-search.md) | Как агент выбирает одну из 100 функций, сколько места занимают схемы и как настроить отложенную загрузку в Responses API |
 
 Инструмент для Codex — [CodexBar](https://github.com/steipete/CodexBar).
 

@@ -117,6 +117,8 @@ Tool result: {"status": "In Progress", "assignee": "Alex"}
 
 Host может передать модели весь каталог сразу. Для больших каталогов в документации рекомендуют [progressive tool discovery](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices#progressive-tool-discovery).
 
+В [примере с интернет-магазином](tool-search.md) агент находит среди 100 функций одну для проверки возврата. Там же разобрано, как связаны Tool Search, Progressive Disclosure и Function Calling.
+
 > MCP стандартизирует обмен между client и server. Host управляет тем, какие определения инструментов и результаты их выполнения попадут в контекст LLM, в каком виде и в какой момент.
 
 ## Как настроить MCP в Codex
