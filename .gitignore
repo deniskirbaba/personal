@@ -1,0 +1,15 @@
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+
+# Local notes and credentials
+/private/
+*.local.md
+.env
+.env.*
+!.env.example
+*.pem
+*.key
