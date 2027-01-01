@@ -26,6 +26,16 @@ In this version, MCP is **stateless**. Each request carries the protocol version
 
 Clients use `*/list` methods to discover primitives. For example, a client can call `prompts/get` to retrieve a prompt, or `tools/list` followed by `tools/call` to discover and execute a tool.
 
+### Prompts, Resources и Tools на примере календаря
+
+| Возможность MCP | Кто и как её использует | Пример с календарём |
+| --- | --- | --- |
+| **Prompts** · `prompts/get` | **Пользователь** выбирает шаблон запроса и указывает параметры | «Назначь встречу с командой на {N} минут» |
+| **Resources** · `resources/read` | **Приложение** читает данные для контекста модели | Расписание участников на выбранный день |
+| **Tools** · `tools/call` | **Модель** выбирает функцию и аргументы | `schedule_event` подбирает время и создаёт встречу |
+
+Если пользователь выбрал 30 минут, `prompts/get` вернёт запрос с этой длительностью. Чтение расписания через `resources/read` оставит календарь без изменений. Встречу создаст `schedule_event` — инструмент конкретного сервера календаря, который клиент вызывает через `tools/call`.
+
 ### Notifications
 
 A JSON-RPC notification requires no response. For example, when a server adds a tool, it can notify clients that the list of available tools has changed.
