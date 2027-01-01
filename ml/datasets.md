@@ -1,11 +1,11 @@
-# Качество датасета
+# Dataset quality
 
-Перед обучением стоит посмотреть на примеры данных и ответить на несколько вопросов.
+Before training, inspect a sample of the data and ask a few questions.
 
-- **Точность разметки.** Совпадают ли метки с содержимым примеров?
-- **Полнота разметки.** Для всех ли нужных объектов есть метки?
-- **Фильтрация.** Какие примеры фильтры исключают по ошибке и какой шум пропускают?
-- **Баланс.** Как представлены разные классы и источники до и после фильтрации?
-- **Обогащение.** Какие дополнительные сведения можно получить из исходных данных?
+- **Label accuracy.** Do the labels match the examples?
+- **Label coverage.** Does every object of interest have a label?
+- **Filtering.** Which valid examples do the filters discard? What noise slips through?
+- **Balance.** How does filtering change the distribution of classes and data sources?
+- **Enrichment.** What additional information can you extract from the raw data?
 
-Периодически полезно сравнивать свою выборку и способы подготовки данных с открытыми датасетами и решениями для той же задачи.
+Periodically compare your dataset and preprocessing methods with public datasets and open-source approaches to the same task.

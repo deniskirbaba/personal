@@ -1,24 +1,24 @@
-# Распределённое обучение на нескольких GPU
+# Distributed training across multiple GPUs
 
-В обычном **Distributed Data Parallel (DDP)** каждый GPU хранит копию параметров модели, градиентов и состояния оптимизатора. Например, у Adam в состоянии оптимизатора есть оценки первого и второго моментов градиента.
+With standard **Distributed Data Parallel (DDP)** training, each GPU holds a full copy of the model parameters, gradients and optimizer state. For Adam, the optimizer state includes estimates of the first and second moments of the gradients.
 
-## Как ZeRO распределяет данные между GPU
+## How ZeRO partitions data across GPUs
 
-**Zero Redundancy Optimizer (ZeRO)** поэтапно сокращает дублирование данных. Каждая следующая стадия сохраняет разбиение предыдущей.
+The **Zero Redundancy Optimizer (ZeRO)** reduces duplication in stages. Each stage partitions one more component across GPUs and keeps the partitions from earlier stages.
 
-| Режим | Состояние оптимизатора | Градиенты | Параметры модели |
+| Training strategy | Optimizer state | Gradients | Model parameters |
 | --- | --- | --- | --- |
-| DDP | Полная копия | Полная копия | Полная копия |
-| ZeRO Stage 1 | Часть | Полная копия | Полная копия |
-| ZeRO Stage 2 | Часть | Часть | Полная копия |
-| ZeRO Stage 3 | Часть | Часть | Часть |
+| DDP | Full copy | Full copy | Full copy |
+| ZeRO Stage 1 | Shard | Full copy | Full copy |
+| ZeRO Stage 2 | Shard | Shard | Full copy |
+| ZeRO Stage 3 | Shard | Shard | Shard |
 
-Таблица описывает хранение данных между вычислениями. Для конкретной операции на GPU может временно понадобиться больше памяти.
+The table shows what each GPU stores between computations. Individual operations may temporarily require more memory.
 
-## Как работает FSDP
+## How FSDP works
 
-В режиме полного разбиения **Fully Sharded Data Parallel (FSDP)** в PyTorch близок по идее к ZeRO Stage 3. Каждый GPU хранит свою часть параметров, градиентов и состояния оптимизатора.
+With full sharding enabled, PyTorch’s **Fully Sharded Data Parallel (FSDP)** works much like ZeRO Stage 3. Each GPU stores a shard of the model parameters, gradients and optimizer state.
 
-Перед вычислением очередного блока на прямом или обратном проходе GPU собирают нужные параметры. После вычисления полную копию параметров блока можно освободить.
+Before computing a block in the forward or backward pass, the GPUs gather the parameters needed for that block. Once the computation finishes, each GPU can release its full copy of the block’s parameters.
 
-Так можно обучать модель, которая целиком не помещается на одном GPU. FSDP поддерживает динамические вычисления PyTorch и обучение на нескольких узлах кластера.
+This makes it possible to train models that exceed the memory of a single GPU. FSDP supports PyTorch’s dynamic computation graphs and training across multiple nodes.

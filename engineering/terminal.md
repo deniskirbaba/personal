@@ -1,25 +1,25 @@
-# Терминал
+# Terminal
 
-## Настройка zsh
+## Setting up zsh
 
-Исходный набор — Miniconda, zsh и Oh My Zsh с плагинами `git`, `zsh-autosuggestions` и `zsh-syntax-highlighting`.
+This setup uses Miniconda, zsh and Oh My Zsh with the `git`, `zsh-autosuggestions` and `zsh-syntax-highlighting` plugins.
 
-Для стандартной установки Oh My Zsh два дополнительных плагина можно скачать в каталог `custom/plugins`.
+With a standard Oh My Zsh installation, clone the two additional plugins into `custom/plugins`.
 
 ```sh
 git clone https://github.com/zsh-users/zsh-autosuggestions ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions
 git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
 ```
 
-После установки добавьте оба плагина в существующий список в `~/.zshrc`, сохранив остальные записи.
+Add both plugins to the existing list in `~/.zshrc`. Keep any plugins you already use.
 
 ```zsh
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 ```
 
-## Сообщения ядра Linux
+## Linux kernel messages
 
-Последние 200 строк с временными метками удобно посмотреть при отладке.
+When debugging, use this command to view the last 200 lines of the kernel log with timestamps.
 
 ```sh
 dmesg -T | tail -200

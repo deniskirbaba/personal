@@ -1,24 +1,24 @@
-# Инженерные заметки
+# Engineering notes
 
-Личная подборка конспектов, примеров и инструментов по машинному обучению и AI-агентам. Сюда же буду добавлять материалы по робототехнике.
+I keep my notes, examples and tools for machine learning and AI agents here. I plan to add robotics notes as well.
 
-## AI-агенты
+## AI agents
 
-| Тема | Что внутри |
+| Topic | What you'll find |
 | --- | --- |
-| [AGENTS.md](agents/agents_md.md) | Как задать правила проекта и где их ищет Codex. Пример для веб-приложения |
-| [Skills](agents/skills.md) | Как оформить повторяющуюся задачу и когда агент загружает инструкции |
-| [Model Context Protocol](agents/mcp.md) | Как приложение находит инструменты, передаёт результаты модели и подключает MCP-серверы в Codex |
-| [Tool Search и Progressive Disclosure](agents/tool-search.md) | Как агент выбирает одну из 100 функций, сколько места занимают схемы и как настроить отложенную загрузку в Responses API |
+| [AGENTS.md](agents/agents_md.md) | How Codex finds project instructions, with a sample guide for a web app |
+| [Agent skills](agents/skills.md) | How to turn a recurring task into a skill and when an agent loads its instructions |
+| [Model Context Protocol](agents/mcp.md) | How apps discover tools and pass results to the model. Includes MCP server setup for Codex |
+| [Tool search and progressive disclosure](agents/tool-search.md) | How an agent picks one of 100 functions, what the schemas cost in tokens and how to defer loading in the Responses API |
 
-Инструмент для Codex — [CodexBar](https://github.com/steipete/CodexBar).
+[CodexBar](https://github.com/steipete/CodexBar) is a utility for Codex users.
 
-## Машинное обучение
+## Machine learning
 
-- [Качество датасета](ml/datasets.md) — что проверить в разметке, фильтрах и составе выборки.
-- [Распределённое обучение](ml/distributed-training.md) — какие данные хранятся на каждом GPU при DDP, ZeRO и FSDP.
+- [Dataset quality](ml/datasets.md) — how to check labels, filters and the mix of examples in a dataset.
+- [Distributed training](ml/distributed-training.md) — what each GPU stores with DDP, ZeRO and FSDP.
 
-## Инструменты разработчика
+## Developer tools
 
-- [Python](engineering/python.md) — типизация, docstrings и логирование.
-- [Терминал](engineering/terminal.md) — установка плагинов для zsh и просмотр сообщений ядра Linux.
+- [Python](engineering/python.md) — type hints, docstrings and logging.
+- [Terminal](engineering/terminal.md) — how to install zsh plugins and inspect Linux kernel messages.

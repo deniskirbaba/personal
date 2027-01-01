@@ -1,15 +1,15 @@
 # Python
 
-## Функции и документация
+## Functions and documentation
 
-- Указывать типы параметров.
-- В docstring кратко описывать назначение функции, аргументы в разделе `Args` и результат в `Returns`. Примеры есть в [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings).
-- Использовать тройные двойные кавычки `"""` для docstrings и многострочных строковых констант.
-- Удалять закомментированный код. Если нужны оба варианта поведения, выбирать вариант через параметр и условие.
+- Add type hints to function parameters.
+- Start each docstring with a brief summary of what the function does. Describe the arguments under `Args` and the return value under `Returns`. See the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings) for examples.
+- Use triple double quotes (`"""`) for docstrings and multiline string constants.
+- Remove commented-out code. If you need both behaviors, use a parameter and a conditional to choose between them.
 
-## Логирование
+## Logging
 
-Записывать в лог ключевые этапы выполнения. Передавать строку формата и аргументы отдельно, чтобы логгер мог отложить форматирование.
+Log key steps as the program runs. Pass the format string and its arguments separately so the logger can defer formatting.
 
 ```python
 import logging

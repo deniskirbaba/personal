@@ -1,14 +1,14 @@
-# Tool Search, Progressive Disclosure и Function Calling
+# Tool search, progressive disclosure and function calling
 
-> Где мой заказ №314?
+> Where is my order #314?
 
-Для ответа агенту магазина может хватить одной функции `get_order`. Но если передать модели сразу все 100 функций магазина, ещё до первого вызова она получит и схемы оформления возврата, и параметры отправки SMS. **Как дать агенту доступ ко всему каталогу, сохранив место в контексте для самого разговора?**
+A store’s support agent might need just one function, `get_order`, to answer this question. If the application loads all 100 of the store’s functions up front, the model also receives the schemas for starting a return and sending an SMS before it makes a single call. **How can the agent access the entire catalog and still leave room in the context window for the conversation?**
 
-## Сколько места занимают инструменты
+## How much context do tools take up?
 
-При обычном [Function Calling](https://developers.openai.com/api/docs/guides/function-calling) приложение передаёт определения функций в массиве `tools`. Без отложенной загрузки имена, описания и JSON-схемы с типами и ограничениями параметров попадают в контекст модели и расходуют входные токены.
+With [function calling](https://developers.openai.com/api/docs/guides/function-calling), the application passes function definitions in the `tools` array. By default, the model receives the function names, descriptions and JSON schemas that specify parameter types and constraints. All of these count toward the input token budget.
 
-Вот первые десять функций из каталога магазина.
+Here are the first ten functions in the store’s catalog.
 
 ```text
 get_order()
@@ -23,39 +23,39 @@ send_sms()
 get_delivery_status()
 ```
 
-Допустим, полное определение одной функции занимает в среднем 300 токенов. Тогда на весь каталог уйдёт **100 × 300 = 30 000 токенов**. Это условная оценка. Фактический объём зависит от описаний, схем и токенизатора.
+Suppose a full function definition takes 300 tokens on average. The entire catalog would take **100 × 300 = 30,000 tokens**. This is an illustrative estimate. The actual count depends on the descriptions, schemas and tokenizer.
 
-## Progressive Disclosure
+## Progressive disclosure
 
-**Progressive Disclosure** — принцип постепенного раскрытия информации. Модель получает подробности тогда, когда они нужны для следующего шага.
+**Progressive disclosure** means giving the model details as it needs them for the next step.
 
-Предположим, что приложение само управляет каталогом инструментов (Tool Registry). В начале разговора оно передаёт модели три определения.
+Suppose the application maintains its own tool registry. At the start of the conversation, it gives the model three tool definitions.
 
-| Инструмент | Зачем он нужен сразу |
+| Tool | Why make it available up front? |
 | --- | --- |
-| `get_order` | Узнать статус заказа |
-| `get_customer` | Получить данные покупателя |
-| `tool_search` | Найти другие функции по описанию задачи |
+| `get_order` | Check an order’s status |
+| `get_customer` | Look up customer details |
+| `tool_search` | Find other functions using a description of the task |
 
-Первые две функции входят в сотню функций магазина. Остальные 98 пока хранятся только в каталоге. Служебный инструмент `tool_search` добавлен отдельно. Если считать по 300 токенов на определение, на старте получится **3 × 300 = 900 токенов**. Если потребуется поиск, к ним добавятся затраты на сам поиск и найденные схемы.
+The first two functions belong to the store’s catalog of 100. The other 98 stay in the registry for now. The application adds `tool_search` as a separate utility. At 300 tokens per definition, the initial cost is **3 × 300 = 900 tokens**. If the agent needs to search, the search itself and the schemas it retrieves will use additional tokens.
 
-Похожий принцип работает в [скиллах](skills.md#progressive-disclosure) и при [обнаружении инструментов MCP](mcp.md#progressive-tool-discovery).
+[Agent skills](skills.md#progressive-disclosure) and [MCP tool discovery](mcp.md#progressive-tool-discovery) follow a similar pattern.
 
-## Как агент проверяет возможность возврата
+## How the agent checks return eligibility
 
-### 1. Покупатель задаёт вопрос
+### 1. The customer asks a question
 
-> Могу ли я вернуть товар №567 из заказа №314?
+> Can I return item #567 from order #314?
 
-### 2. Модель проверяет доступные инструменты
+### 2. The model checks the available tools
 
-В нашем примере ни `get_order`, ни `get_customer` не проверяют правила возврата. Зато приложение объявило собственную функцию поиска. Так выглядит её определение в `tools`.
+In this example, neither `get_order` nor `get_customer` checks the store’s return policy. The application also provides a custom search function. Here is its definition in `tools`.
 
 ```json
 {
   "type": "function",
   "name": "tool_search",
-  "description": "Найти доступные функции по описанию задачи",
+  "description": "Find available functions using a description of the task",
   "parameters": {
     "type": "object",
     "properties": {
@@ -67,21 +67,21 @@ get_delivery_status()
 }
 ```
 
-### 3. Модель запрашивает поиск
+### 3. The model requests a search
 
-Модели достаточно описать задачу. Знать имя нужной функции заранее необязательно. Аргументы вызова `tool_search` выглядят так.
+The model can describe the task without knowing the function’s name. It passes the following arguments to `tool_search`.
 
 ```json
 {
-  "query": "Проверка возможности возврата товара"
+  "query": "Check whether an item is eligible for return"
 }
 ```
 
-### 4. Приложение ищет по каталогу
+### 4. The application searches the registry
 
-Бэкенд ранжирует 100 функций магазина. В таблице приведены условные оценки релевантности для пяти кандидатов.
+The backend ranks the store’s 100 functions. The table shows illustrative relevance scores for five candidates.
 
-| Функция | Релевантность |
+| Function | Relevance |
 | --- | ---: |
 | `check_return_eligibility` | 98% |
 | `get_order_return_context` | 94% |
@@ -89,17 +89,17 @@ get_delivery_status()
 | `cancel_order` | 42% |
 | `send_email` | 3% |
 
-Для поиска подойдут ключевые слова, BM25, поиск по эмбеддингам в векторной базе или фильтрация по категориям. В гибридном поиске можно объединить, например, BM25 и векторный поиск.
+Search options include keyword matching, BM25, embedding search in a vector database and category filters. A hybrid approach can combine BM25 with vector search.
 
-### 5. Приложение добавляет найденную схему в контекст
+### 5. The application adds the matching schema to the model’s context
 
-Для этого вопроса достаточно первого результата. Приложение возвращает модели результат поиска и включает в массив `tools` следующего запроса полное определение найденной функции.
+The top result is enough to answer this question. The application returns the search result to the model and includes the full function definition in the `tools` array of the next request.
 
 ```json
 {
   "type": "function",
   "name": "check_return_eligibility",
-  "description": "Проверить возможность возврата товара без оформления возврата",
+  "description": "Check whether an item is eligible for return without starting a return",
   "parameters": {
     "type": "object",
     "properties": {
@@ -112,9 +112,9 @@ get_delivery_status()
 }
 ```
 
-### 6. Модель запрашивает вызов найденной функции
+### 6. The model requests a call to the selected function
 
-Из вопроса покупателя модель берёт оба идентификатора и формирует аргументы для `check_return_eligibility`.
+The model extracts both IDs from the customer’s question and uses them as arguments to `check_return_eligibility`.
 
 ```json
 {
@@ -123,9 +123,9 @@ get_delivery_status()
 }
 ```
 
-### 7. Бэкенд выполняет проверку
+### 7. The backend checks eligibility
 
-Приложение выполняет функцию и передаёт её результат модели.
+The application runs the function and sends the result to the model.
 
 ```json
 {
@@ -134,51 +134,51 @@ get_delivery_status()
 }
 ```
 
-### 8. Модель отвечает покупателю
+### 8. The model answers the customer
 
-> Да, товар №567 из заказа №314 можно вернуть. До конца срока возврата осталось 7 дней.
+> Yes, you can return item #567 from order #314. You have 7 days left to return it.
 
-**Возврат ещё не оформлен.** Покупатель спросил только о возможности возврата, поэтому агенту достаточно проверки. Функция `create_return` осталась в каталоге.
+**The agent hasn’t started a return.** The customer only asked about eligibility, so the check was enough. The `create_return` function stayed in the registry.
 
-## Когда нужен поиск
+## When to search for a tool
 
 ```mermaid
 flowchart TD
-    U["Вопрос покупателя"] --> M{"У модели уже есть схема нужной функции?"}
-    M -->|Да| F["Модель запрашивает вызов функции с аргументами"]
-    M -->|Нет| S["Модель запрашивает Tool Search"]
-    S --> R["Приложение ищет в каталоге из 100 функций"]
-    R --> H{"Нашлась подходящая функция?"}
-    H -->|Да| L["Приложение передаёт модели найденную схему"]
+    U["Customer question"] --> M{"Does the model already have the function schema?"}
+    M -->|Yes| F["Model requests a function call with arguments"]
+    M -->|No| S["Model requests a tool search"]
+    S --> R["Application searches the catalog of 100 functions"]
+    R --> H{"Did the search find a match?"}
+    H -->|Yes| L["Application sends the schema to the model"]
     L --> F
-    H -->|Нет| Q["Агент уточняет задачу или сообщает об ограничении"]
-    F --> B["Бэкенд выполняет функцию"]
-    B --> A["Модель получает результат и отвечает покупателю"]
+    H -->|No| Q["Agent asks for clarification or explains the limitation"]
+    F --> B["Backend runs the function"]
+    B --> A["Model receives the result and answers the customer"]
 ```
 
-Для вопроса о статусе заказа агент сразу запрашивает `get_order`. Для проверки возврата нужен дополнительный шаг поиска. Поэтому часто используемые функции удобно держать доступными с самого начала.
+For an order status question, the agent can request `get_order` immediately. Checking return eligibility takes an extra search step. Keeping frequently used functions available up front saves that step on common requests.
 
-## Чем Tool Search похож на RAG
+## How tool search resembles RAG
 
-В обоих случаях система выбирает из большого хранилища небольшой набор данных для текущего запроса.
+Both tool search and retrieval-augmented generation (RAG) select a small subset of a larger collection for the current request.
 
-| Вопрос | RAG | Tool Search |
+| Question | RAG | Tool search |
 | --- | --- | --- |
-| Что храним? | Документы и их фрагменты | Описания и схемы функций |
-| Где храним? | В базе знаний | В каталоге инструментов |
-| Что ищем? | Сведения по вопросу | Инструмент для задачи |
-| Что попадает в контекст? | Фрагменты документов | Определения функций |
-| Что получает модель? | Факты для ответа | Возможность запросить вызов функции |
+| What do we store? | Documents and chunks | Function descriptions and schemas |
+| Where do we store it? | Knowledge base | Tool registry |
+| What do we look for? | Information relevant to the question | A tool for the task |
+| What enters the model’s context? | Document excerpts | Function definitions |
+| What does the model gain? | Facts to support an answer | The ability to request a function call |
 
-Например, RAG может найти в правилах магазина общий срок возврата. Tool Search поможет найти функцию, которая проверит срок для конкретного товара в конкретном заказе. Для поиска инструментов векторная база данных необязательна.
+RAG can retrieve the store’s standard return window from its policy. Tool search can find a function that checks the deadline for a specific item in a specific order. A vector database is optional for tool search.
 
-## Tool Search в OpenAI Responses API
+## Tool search in the OpenAI Responses API
 
-В Responses API встроенный `tool_search` поддерживается начиная с GPT-5.4. В примере с магазином мы использовали `tool_search` как **имя собственной функции**. Там модель дважды использовала Function Calling — сначала для поиска, затем для проверки возврата. В Responses API запись `"type": "tool_search"` обозначает **встроенный тип инструмента**.
+The Responses API supports built-in `tool_search` starting with GPT-5.4. In the store example, `tool_search` was the **name of a custom function**. The model used function calling twice, first to search and then to check return eligibility. In the Responses API, `"type": "tool_search"` specifies a **built-in tool type**.
 
-### Поиск на стороне OpenAI
+### Hosted tool search
 
-Если каталог известен при отправке запроса, можно включить Hosted Tool Search. Ниже показан фрагмент запроса для одной отложенной функции.
+If you know which tools are available when you send the request, you can let OpenAI handle the search. This request excerpt shows a single deferred function.
 
 ```json
 {
@@ -189,7 +189,7 @@ flowchart TD
     {
       "type": "function",
       "name": "check_return_eligibility",
-      "description": "Проверить возможность возврата товара без оформления возврата",
+      "description": "Check whether an item is eligible for return without starting a return",
       "defer_loading": true,
       "parameters": {
         "type": "object",
@@ -205,30 +205,30 @@ flowchart TD
 }
 ```
 
-**Приложение может отправить API все 100 определений, а модель получит полные схемы только по мере необходимости.** Что именно видно модели до поиска, зависит от способа группировки.
+**The application can send all 100 definitions to the API while the model loads full schemas only as needed.** What the model sees before a search depends on how you group the functions.
 
-| Что передано в `tools` | Что модель видит до поиска |
+| What the application passes in `tools` | What the model sees before a search |
 | --- | --- |
-| Отдельная функция с `defer_loading: true` | Имя и описание функции. Схема параметров загружается позже |
-| Группа `namespace`, в которой все функции отложены | Имя и описание группы. Определения отдельных функций загружаются позже |
+| An individual function with `defer_loading: true` | The function’s name and description. The parameter schema loads later |
+| A `namespace` with all functions deferred | The namespace’s name and description. Individual function definitions load later |
 
-Для `namespace` флаг `defer_loading` задаётся у каждой отложенной функции внутри группы. В одной группе могут быть как сразу доступные, так и отложенные функции. Поэтому оценка в 900 токенов из примера с собственным каталогом не переносится напрямую на встроенный поиск.
+Within a `namespace`, set `defer_loading` on each function you want to defer. A namespace can contain both immediately available and deferred functions. The 900-token estimate from the custom registry example therefore doesn’t carry over directly to built-in search.
 
-### Кто выполняет поиск
+### Who runs the search?
 
-| Режим | Как проходит поиск |
+| Mode | How it works |
 | --- | --- |
-| Hosted Tool Search | OpenAI ищет среди объявленных инструментов и загружает подходящие определения в рамках одного ответа API |
-| Client-executed Tool Search | При `"execution": "client"` модель возвращает `tool_search_call`. Приложение ищет по своему каталогу и передаёт найденные определения в `tool_search_output` с тем же `call_id` |
+| Hosted tool search | OpenAI searches the declared tools and loads the matching definitions in a single API response |
+| Client-executed tool search | With `"execution": "client"`, the model returns a `tool_search_call`. The application searches its own registry and returns matching definitions in a `tool_search_output` with the same `call_id` |
 
-Даже если поиск выполняет OpenAI, код функции магазина `check_return_eligibility` выполняет само приложение по запросу модели.
+Even when OpenAI handles the search, the application still runs the store’s `check_return_eligibility` function at the model’s request.
 
-Подробнее в [руководстве OpenAI по Tool Search](https://developers.openai.com/api/docs/guides/tools-tool-search).
+See [OpenAI’s guide to tool search](https://developers.openai.com/api/docs/guides/tools-tool-search) for details.
 
-## Как связаны три понятия
+## How the three concepts fit together
 
-| Понятие | Роль | Пример с возвратом |
+| Concept | Role | Return example |
 | --- | --- | --- |
-| **Progressive Disclosure** | Принцип постепенного раскрытия информации | Схема проверки возврата понадобится только при соответствующем вопросе |
-| **Tool Search** | Поиск и загрузка нужного инструмента | По описанию задачи находится `check_return_eligibility` |
-| **Function Calling** | Запрос на выполнение конкретной функции | Модель передаёт `order_id=314` и `product_id=567` |
+| **Progressive disclosure** | Provide details as needed | Load the eligibility schema only when a customer asks about a return |
+| **Tool search** | Find and load a relevant tool | Find `check_return_eligibility` from the task description |
+| **Function calling** | Request a call to a specific function | Pass `order_id=314` and `product_id=567` as arguments |

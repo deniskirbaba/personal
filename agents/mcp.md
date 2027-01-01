@@ -26,15 +26,15 @@ In this version, MCP is **stateless**. Each request carries the protocol version
 
 Clients use `*/list` methods to discover primitives. For example, a client can call `prompts/get` to retrieve a prompt, or `tools/list` followed by `tools/call` to discover and execute a tool.
 
-### Prompts, Resources и Tools на примере календаря
+### Prompts, resources and tools in a calendar app
 
-| Возможность MCP | Кто и как её использует | Пример с календарём |
+| MCP primitive | Who uses it and how | Calendar example |
 | --- | --- | --- |
-| **Prompts** · `prompts/get` | **Пользователь** выбирает шаблон запроса и указывает параметры | «Назначь встречу с командой на {N} минут» |
-| **Resources** · `resources/read` | **Приложение** читает данные для контекста модели | Расписание участников на выбранный день |
-| **Tools** · `tools/call` | **Модель** выбирает функцию и аргументы | `schedule_event` подбирает время и создаёт встречу |
+| **Prompts** · `prompts/get` | The **user** chooses a prompt template and supplies the arguments | “Schedule a {N}-minute meeting with the team” |
+| **Resources** · `resources/read` | The **application** reads data for the model’s context | Participants’ schedules for the selected day |
+| **Tools** · `tools/call` | The **model** chooses a function and its arguments | `schedule_event` finds a time and creates the meeting |
 
-Если пользователь выбрал 30 минут, `prompts/get` вернёт запрос с этой длительностью. Чтение расписания через `resources/read` оставит календарь без изменений. Встречу создаст `schedule_event` — инструмент конкретного сервера календаря, который клиент вызывает через `tools/call`.
+If the user chooses 30 minutes, `prompts/get` returns a prompt with that duration filled in. Reading schedules with `resources/read` leaves the calendar unchanged. To create the meeting, the client uses `tools/call` to invoke `schedule_event`, a tool provided by this calendar server.
 
 ### Notifications
 
@@ -60,88 +60,88 @@ for client in app.mcp_clients():
 conversation.register_available_tools(available_tools)
 ```
 
-## Что попадает в контекст модели?
+## What goes into the model’s context?
 
-**Host решает, какие из доступных приложению данных передать модели.**
+**The host decides what data the application shares with the model.**
 
-### Как ответ MCP-сервера попадает в контекст?
+### How does an MCP server response reach the model?
 
-Приложение может обработать ответ перед передачей модели. Обычно MCP client — это компонент внутри host. Он отвечает за протокол обмена.
+The application can process the response before passing it to the model. The MCP client usually runs inside the host and handles protocol messages.
 
-Результат вызова инструмента может пройти такой путь.
+A tool result might follow this path.
 
 ```text
-MCP server возвращает результат
+The MCP server returns a result
     ↓
-MCP client принимает и разбирает протокольное сообщение
+The MCP client receives and parses the message
     ↓
-Host получает результат и подготавливает его для модели
+The host receives the result and prepares it for the model
     ↓
-Host добавляет результат инструмента в следующий запрос к LLM
+The host includes the tool result in the next request to the LLM
     ↓
-Модель читает результат и продолжает работу
+The model reads the result and continues the task
 ```
 
-Например, сервер вернул 1 000 записей. Host может передать модели всё, выбрать нужные поля или предварительно отфильтровать записи. Для [resources](https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts#resources) документация прямо оставляет этот выбор приложению.
+Suppose the server returns 1,000 records. The host can pass every record to the model, select specific fields or filter the records first. The MCP documentation for [resources](https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts#resources) explicitly leaves this choice to the application.
 
-В случае с трекером задач следующий запрос к модели мог бы выглядеть так.
+For an issue tracker, the next request to the model might look like this.
 
 ```text
-User: Какой статус задачи ABC-123?
+User: What’s the status of issue ABC-123?
 Assistant tool call: get_issue({"id": "ABC-123"})
 Tool result: {"status": "In Progress", "assignee": "Alex"}
 ```
 
-Получив этот контекст, модель может сообщить, что задача в работе и за неё отвечает Alex.
+With that context, the model can tell the user that the issue is in progress and assigned to Alex.
 
-### Что попадает в контекст после получения списка tools?
+### What does the model see after tool discovery?
 
-Чтобы вызвать инструмент, модели обычно нужны три поля.
+The model typically needs three fields to call a tool.
 
-| Поле | Зачем модели |
+| Field | How the model uses it |
 |---|---|
-| `name` | Указать, какой инструмент вызвать |
-| `description` | Понять, когда и зачем его использовать |
-| `inputSchema` | Сформировать корректные аргументы |
+| `name` | Identify which tool to call |
+| `description` | Decide when and why to use it |
+| `inputSchema` | Supply valid arguments |
 
-Поле `title` предназначено прежде всего для человека. Даже зная `name` и `title`, модель может ошибиться с параметрами вызова. Host адаптирует [описания инструментов](https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture#understanding-the-tool-discovery-response) к интерфейсу конкретной модели.
+The `title` field is primarily for people. Even with both `name` and `title`, the model may get the arguments wrong. The host adapts [tool definitions](https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture#understanding-the-tool-discovery-response) to the interface of the model it uses.
 
 ### Progressive tool discovery
 
-Если серверов десятки, а инструментов сотни, их полные описания могут занять большую часть контекстного окна. Приложение может подгружать описания по запросу.
+With dozens of servers and hundreds of tools, full tool definitions can take up most of the context window. The application can load definitions on demand.
 
-1. Host хранит каталог инструментов у себя.
-2. Host предоставляет модели небольшой инструмент поиска, например `search_tools`.
-3. Модель ищет нужную возможность.
-4. Host передаёт ей полное описание выбранных инструментов.
+1. The host maintains a tool catalog.
+2. The host gives the model a lightweight search tool such as `search_tools`.
+3. The model searches for the capability it needs.
+4. The host sends the model the full definitions of the selected tools.
 
-Host может передать модели весь каталог сразу. Для больших каталогов в документации рекомендуют [progressive tool discovery](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices#progressive-tool-discovery).
+The host can also send the whole catalog up front. For large catalogs, the MCP documentation recommends [progressive tool discovery](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices#progressive-tool-discovery).
 
-В [примере с интернет-магазином](tool-search.md) агент находит среди 100 функций одну для проверки возврата. Там же разобрано, как связаны Tool Search, Progressive Disclosure и Function Calling.
+In the [online store example](tool-search.md), an agent searches a catalog of 100 functions to find one that checks whether an item is eligible for return. The example shows how tool search, progressive disclosure and function calling work together.
 
-> MCP стандартизирует обмен между client и server. Host управляет тем, какие определения инструментов и результаты их выполнения попадут в контекст LLM, в каком виде и в какой момент.
+> MCP standardizes communication between the client and the server. The host decides which tool definitions and results to add to the model’s context, when to add them and how to format them.
 
-## Как настроить MCP в Codex
+## Configuring MCP in Codex
 
-Глобальные подключения задаются в `~/.codex/config.toml`, проектные — в `<project>/.codex/config.toml`.
+Define global connections in `~/.codex/config.toml` and project connections in `<project>/.codex/config.toml`.
 
-Codex учитывает конфиги по пути от корня проекта до рабочей папки. Например, если в корне задан сервер `project_docs`, а в `backend/.codex/config.toml` — `backend_tools`, при запуске из `backend/` будут доступны оба подключения и глобальные серверы. При совпадении ключей приоритет имеет ближайший конфиг.
+Codex reads configuration files along the path from the project root to the working directory. Suppose the root configuration defines `project_docs` and `backend/.codex/config.toml` defines `backend_tools`. Starting Codex from `backend/` gives you access to both servers and any global servers. If multiple files define the same key, the one closest to the working directory takes precedence.
 
-Для подключения удалённого сервера укажите его URL.
+To connect to a remote server, specify its URL.
 
 ```toml
 [mcp_servers.project_docs]
 url = "https://docs.example.com/mcp"
 ```
 
-Чтобы отключить унаследованный сервер в проекте, можно задать `enabled = false`.
+To disable an inherited server for this project, set `enabled = false`.
 
 ```toml
 [mcp_servers.some_global_server]
 enabled = false
 ```
 
-Для локального сервера задаются команда запуска и аргументы.
+For a local server, specify the command and arguments to start it.
 
 ```toml
 [mcp_servers.local_helper]
